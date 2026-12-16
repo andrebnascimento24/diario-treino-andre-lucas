@@ -1,0 +1,1563 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Diário de treino — André & Lucas</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <style>
+    /* Layout mobile-first pensado para o polegar, cabeçalho fixo com troca rápida André/Lucas,
+       navegação inferior e cartões por exercício com controle de séries, cargas e cronômetro. */
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #F1F2F5;
+      --surface: #FFFFFF;
+      --surface-2: #E8EAEF;
+      --ink: #13171E;
+      --muted: #596070;
+      --line: #D9DCE3;
+      --good: #1B7F4B;
+      --good-soft: #DCF0E4;
+      --c-andre: #C8481B;
+      --c-andre-soft: #F6E1D8;
+      --on-andre: #FFFFFF;
+      --c-lucas: #0A7C78;
+      --c-lucas-soft: #D4EDEB;
+      --on-lucas: #FFFFFF;
+      --accent: var(--c-andre);
+      --accent-soft: var(--c-andre-soft);
+      --on-accent: var(--on-andre);
+      --font-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    :root[data-user="lucas"] {
+      --accent: var(--c-lucas);
+      --accent-soft: var(--c-lucas-soft);
+      --on-accent: var(--on-lucas);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0E1116; --surface: #171B22; --surface-2: #212733; --ink: #EDEFF3; --muted: #98A1B1; --line: #2A313C;
+        --good: #5BD08D; --good-soft: #14301F;
+        --c-andre: #F2865B; --c-andre-soft: #3B2318; --on-andre: #1C0E07;
+        --c-lucas: #43C8C1; --c-lucas-soft: #10302E; --on-lucas: #03201E;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0E1116; --surface: #171B22; --surface-2: #212733; --ink: #EDEFF3; --muted: #98A1B1; --line: #2A313C;
+      --good: #5BD08D; --good-soft: #14301F;
+      --c-andre: #F2865B; --c-andre-soft: #3B2318; --on-andre: #1C0E07;
+      --c-lucas: #43C8C1; --c-lucas-soft: #10302E; --on-lucas: #03201E;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.45;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-block: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+      z-index: 30; background: var(--bg);
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    h1, h2, h3, p, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    [hidden] { display: none !important; }
+
+    .wrap { max-width: 560px; margin: 0 auto; }
+    .top {
+      position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+      background: var(--bg); max-width: 560px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-block: 10px;
+    }
+    .brand { font-family: var(--font-display); font-weight: 700; font-size: 24px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .who { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border-radius: 999px; }
+    .who button {
+      border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; min-height: 40px;
+      font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+      transition: background-color .15s, box-shadow .15s;
+    }
+    .who .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .who button[data-user="andre"] .dot { background: var(--c-andre); }
+    .who button[data-user="lucas"] .dot { background: var(--c-lucas); }
+    .who button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+
+    #banner { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: 14px; }
+    #banner[data-kind="error"] { background: var(--accent-soft); }
+
+    main { padding-block: 12px calc(120px + env(safe-area-inset-bottom, 0px)); }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    h1 { font-family: var(--font-display); font-weight: 700; font-size: 36px; line-height: 1.02; text-wrap: balance; margin-top: 4px; }
+    h2.section { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+
+    /* Lista de treinos */
+    .wk-list { display: flex; flex-direction: column; gap: 12px; }
+    .wk-card {
+      background: var(--surface); border-radius: 16px; padding: 4px 14px;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      border: 1px solid var(--line);
+    }
+    .wk-card.today-highlight {
+      border: 2px solid var(--accent);
+      box-shadow: 0 4px 14px rgba(0,0,0,.05);
+    }
+    .wk { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 14px 0; min-height: 68px; }
+    .wk-top-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wk-name { display: inline-block; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; }
+    .wk-badge-day {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      background: var(--accent); color: var(--on-accent);
+    }
+    .wk-sub { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; font-weight: 500; }
+    .wk-meta { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--ink); }
+    .pill.good { background: var(--good-soft); }
+    .text-btn { border: 0; background: transparent; color: var(--muted); font-size: 13px; padding: 12px 0 12px 12px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Sessão */
+    .s-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .back { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 20px; line-height: 1; }
+    .s-title { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1; text-transform: uppercase; }
+    .s-sub { color: var(--muted); font-size: 13px; }
+    .sync { font-size: 12px; color: var(--muted); text-align: right; min-width: 56px; }
+    .prog { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+    .prog > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .25s; }
+    .prog-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .ex { background: var(--surface); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .ex.complete { box-shadow: inset 0 0 0 2px var(--accent); }
+    .ex-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .ex-name { font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; }
+    .ex-pt { display: block; font-family: var(--font-body); font-weight: 500; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--muted); margin-top: 3px; }
+    .ex-target { font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 4px; }
+    .ex-note { font-size: 12px; color: var(--muted); background: var(--surface-2); padding: 6px 10px; border-radius: 8px; }
+    .vid-btn {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; min-height: 36px; border-radius: 999px;
+      border: 1px solid var(--accent); background: var(--accent-soft); color: var(--ink);
+      font-size: 12px; font-weight: 600; letter-spacing: .02em;
+      transition: transform .1s, background-color .15s;
+    }
+    .vid-btn:active { transform: scale(.96); }
+    .vid-btn svg { width: 15px; height: 15px; fill: var(--accent); flex-shrink: 0; }
+    .last { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+    .last b { font-weight: 600; }
+    .chip { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--surface); font-weight: 500; }
+    .sets { display: flex; flex-direction: column; gap: 8px; }
+    .set-head, .set { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
+    .set-head { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .set-head span { text-align: center; }
+    .set.one, .set-head.one { grid-template-columns: minmax(0, 1fr) 48px; }
+    .set { padding: 4px; margin: -4px; border-radius: 12px; }
+    .set.done { background: var(--accent-soft); }
+    .set-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; background: var(--surface-2); }
+    .set input {
+      width: 100%; min-width: 0; height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+      padding: 0 10px; font-size: 18px; font-weight: 600; text-align: center;
+    }
+    .set input::placeholder { color: var(--muted); opacity: .6; font-weight: 400; }
+    .set input.bad { border-color: var(--accent); }
+    .check { width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: transparent; display: grid; place-items: center; }
+    .check svg { width: 22px; height: 22px; stroke: var(--on-accent); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .check[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+    .check[aria-pressed="true"] svg { opacity: 1; }
+    .ex-actions { display: flex; gap: 8px; }
+    .mini { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 12px; font-size: 13px; min-height: 40px; }
+    .primary { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 16px; }
+    .secondary { min-height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0 16px; font-weight: 500; }
+
+    /* Descanso */
+    .rest {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--ink); color: var(--bg);
+      padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+    .rest-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+    .rest-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rest-time { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; }
+    .rest-btns { display: flex; gap: 6px; }
+    .rest-btns button { border: 1px solid color-mix(in srgb, var(--bg) 40%, transparent); background: transparent; color: var(--bg); border-radius: 10px; min-height: 44px; padding: 0 12px; font-weight: 600; }
+    .rest-bar { grid-column: 1 / -1; height: 4px; background: color-mix(in srgb, var(--bg) 25%, transparent); border-radius: 2px; overflow: hidden; }
+    .rest-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+    .rest.over .rest-time { color: var(--accent); }
+
+    /* Navegação */
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+      padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+    .nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .nav button { border: 0; background: transparent; min-height: 48px; border-radius: 10px; font-weight: 600; color: var(--muted); position: relative; }
+    .nav button[aria-current="page"] { color: var(--ink); }
+    .nav button[aria-current="page"]::after { content: ""; position: absolute; left: 25%; right: 25%; top: -7px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+
+    /* Histórico */
+    .day { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .h-card { background: var(--surface); border-radius: 14px; overflow: hidden; }
+    .h-card + .h-card { margin-top: 8px; }
+    .h-top { width: 100%; text-align: left; border: 0; background: transparent; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 56px; }
+    .h-name { font-family: var(--font-display); font-weight: 600; font-size: 21px; text-transform: uppercase; line-height: 1.1; }
+    .h-sum { font-size: 13px; color: var(--muted); }
+    .h-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .h-ex-name { font-weight: 600; font-size: 14px; }
+    .h-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+    .h-chips .chip { background: var(--surface-2); font-size: 13px; }
+    .h-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); background: var(--surface); border-radius: 14px; }
+
+    /* Evolução */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    select, .txt {
+      width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 12px; font-size: 16px;
+    }
+    .seg { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border-radius: 12px; }
+    .seg button { flex: 1; border: 0; background: transparent; min-height: 40px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.16); }
+    .chart-card { background: var(--surface); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+    .delta { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1; }
+    .delta small { font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 6px; }
+    .chart { position: relative; }
+    svg.ch { display: block; width: 100%; height: auto; touch-action: pan-y; }
+    .ch-grid { stroke: var(--line); stroke-width: 1; }
+    .ch-tick { fill: var(--muted); font: 400 10px var(--font-body); }
+    .ch-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .ch-dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .ch-last { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+    .ch-val { fill: var(--ink); font: 600 12px var(--font-body); }
+    .ch-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+    .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; }
+    .tip b { display: block; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .tbl-wrap { overflow-x: auto; }
+
+    /* Editor */
+    .ed { background: var(--surface); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ed-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ed-row .field { flex: 1 1 80px; min-width: 0; }
+    .ed input.txt, .ed select { min-height: 44px; font-size: 16px; }
+    .ed-btns { display: flex; gap: 6px; justify-content: flex-end; }
+
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+      background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: calc(100vw - 32px);
+    }
+
+    /* Pop-up / Modal de Vídeo */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(10, 12, 16, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 520px;
+      background: var(--surface); color: var(--ink);
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--line);
+      display: flex; flex-direction: column;
+    }
+    .modal-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-bottom: 1px solid var(--line);
+    }
+    .modal-title {
+      font-family: var(--font-display); font-weight: 700; font-size: 20px;
+      text-transform: uppercase; line-height: 1.15;
+    }
+    .modal-close {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--surface-2);
+      font-size: 18px; line-height: 1; flex-shrink: 0;
+      display: grid; place-items: center;
+    }
+    .vid-frame {
+      position: relative; width: 100%; padding-top: 56.25%; background: #000;
+    }
+    .vid-frame iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
+    .modal-foot {
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted); background: var(--surface);
+    }
+    .modal-link {
+      color: var(--accent); font-weight: 600; text-decoration: none;
+    }
+    .modal-link:hover { text-decoration: underline; }
+    @media (prefers-reduced-motion: reduce) { .prog > i { transition: none; } }
+  </style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Treino</div>
+  <div class="who" role="tablist" aria-label="Quem está treinando" id="who">
+    <button role="tab" data-user="andre" aria-selected="true"><span class="dot"></span>André</button>
+    <button role="tab" data-user="lucas" aria-selected="false"><span class="dot"></span>Lucas</button>
+  </div>
+</header>
+<div class="wrap">
+  <div id="banner" hidden></div>
+  <main id="view"></main>
+</div>
+<nav class="nav" id="nav" aria-label="Seções">
+  <div class="nav-in">
+    <button data-view="train">Treinar</button>
+    <button data-view="history">Histórico</button>
+    <button data-view="progress">Evolução</button>
+  </div>
+</nav>
+<div class="rest" id="rest" hidden aria-live="off">
+  <div class="rest-in">
+    <div>
+      <div class="rest-label" id="restLabel">Descanso</div>
+      <div class="rest-time" id="restTime">0:00</div>
+    </div>
+    <div class="rest-btns">
+      <button type="button" id="restPlus" aria-label="Mais 15 segundos">+15 s</button>
+      <button type="button" id="restSkip">Pular</button>
+    </div>
+    <div class="rest-bar"><i id="restBar"></i></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<div class="modal-bg" id="vidModal" hidden role="dialog" aria-modal="true" aria-labelledby="vidModalTitle">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h3 class="modal-title" id="vidModalTitle">Demonstração</h3>
+      <button type="button" class="modal-close" id="vidModalClose" aria-label="Fechar vídeo">✕</button>
+    </div>
+    <div class="vid-frame" id="vidFrameWrap"></div>
+    <div class="modal-foot">
+      <span>Exemplo de execução</span>
+      <a class="vid-btn" id="vidExtLink" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;min-height:32px;padding:4px 10px;">Abrir direto no YouTube ↗</a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  /* ---------- Configuração do Firebase e Caminhos Obrigatórios ---------- */
+  // Configuração fixa do Firebase — sem depender do Muse/Gemini.
+  // Cole aqui os dados do seu projeto Firebase (abaixo, em FIREBASE_CONFIG).
+  // Sem isso o app abre, mas não salva na nuvem.
+  const appId = 'diario-treino-andre-lucas';
+  const firebaseConfig = {
+    apiKey: "AIzaSyC3FFqLwLARV_6z1MYvAd0pmyK2o3AEaQE",
+    authDomain: "diario-treino-andre-lucas.firebaseapp.com",
+    projectId: "diario-treino-andre-lucas",
+    storageBucket: "diario-treino-andre-lucas.firebasestorage.app",
+    messagingSenderId: "305065384678",
+    appId: "1:305065384678:web:2377e548d8e9023310f927"
+  };
+
+  /* ---------- Catálogo Semanal: Sessão A (Terça) e Sessão B (Quinta) ---------- */
+  const S = (key, name, pt, sets, reps, repsRange, rest, videoId = '', note = '') => ({
+    key, name, pt, type: 'strength', sets, reps, repsRange, rest, videoId, note
+  });
+
+  const WORKOUTS = [
+    {
+      id: 'sessao-a',
+      name: 'Sessão A',
+      dayOfWeek: 2, // Terça-feira
+      sub: 'Terça-feira · Corpo inteiro',
+      minutes: 55,
+      exercises: [
+        S('leg-press', 'Leg Press ou Agachamento na Máquina', 'Prensa de piernas o sentadilla en máquina', 3, 12, '8–12', 90, 'aXokNaCJB18'),
+        S('chest-press', 'Supino na Máquina ou com Halteres', 'Press de pecho en máquina o con mancuernas', 3, 12, '8–12', 90, 'eqLT5AE9YCU'),
+        S('seated-row', 'Remada Sentada na Máquina', 'Remo sentado en máquina', 3, 12, '8–12', 90, 'https://www.youtube.com/embed/fjvVxSHsfOI?si=sB_O6xRx-2PdlBHV'),
+        S('shoulder-press', 'Desenvolvimento Militar com Halteres', 'Press militar con mancuernas', 3, 12, '8–12', 90, '-VtOLVAfoIU'),
+        S('leg-curl', 'Cadeira Flexora ou Mesa Flexora', 'Curl femoral tumbado o sentado', 3, 12, '10–12', 60, '26-ULvk4bj'),
+        S('lat-pulldown', 'Puxada Alta na Polia', 'Jalón al pecho', 2, 12, '10–12', 60, 'HHkVAPwSU-E'),
+        S('calf-raise', 'Elevação de Panturrilha', 'Elevaciones de gemelos', 2, 15, '12–15', 60, '')
+      ]
+    },
+    {
+      id: 'sessao-b',
+      name: 'Sessão B',
+      dayOfWeek: 4, // Quinta-feira
+      sub: 'Quinta-feira · Corpo inteiro',
+      minutes: 55,
+      exercises: [
+        S('rdl', 'Stiff / Peso Morto Romeno com Halteres', 'Peso muerto rumano con mancuernas', 3, 12, '8–12', 90, ''),
+        S('lat-pulldown-b', 'Puxada Alta na Polia ou Barra Fixa Assistida', 'Jalón al pecho o dominadas asistidas', 3, 12, '8–12', 90, ''),
+        S('incline-press', 'Supino Inclinado com Halteres', 'Press inclinado con mancuernas', 3, 12, '8–12', 90, ''),
+        S('bulgarian-split', 'Afundo ou Agachamento Búlgaro com Halteres', 'Zancadas o sentadilla búlgara con mancuernas', 3, 12, '8–12 por perna', 90, '', 'Se estiver sem tempo, reduza para 2 séries.'),
+        S('lateral-raise', 'Elevação Lateral com Halteres', 'Elevaciones laterales con mancuernas', 3, 15, '12–15', 60, ''),
+        S('arms-superset', 'Rosca Bíceps com Halteres + Tríceps na Polia', 'Curl de bíceps con mancuernas y extensión de tríceps en polea', 2, 12, '10-12 cada (alternados)', 60, '', 'Faça 10–12 reps de bíceps e 10–12 reps de tríceps alternando.'),
+        S('abs-plank', 'Abdominal na Máquina ou Prancha', 'Abdominales en máquina o plancha', 2, 15, '12-15 ou 30-45s', 60, '', 'Se fizer prancha, registre os segundos no campo Reps.')
+      ]
+    }
+  ];
+
+  const WMAP = Object.fromEntries(WORKOUTS.map(w => [w.id, w]));
+  const DEFAULT_EX_MAP = Object.fromEntries(WORKOUTS.flatMap(w => w.exercises.map(ex => [ex.key, ex])));
+  const USERS = { andre: 'André', lucas: 'Lucas' };
+  const ptOf = (key, ex) => (ex && ex.pt != null) ? ex.pt : (DEFAULT_EX_MAP[key]?.pt || '');
+  const dispName = (key, e) => e.name;
+
+  function parseYouTubeData(input) {
+    if (!input) return null;
+    let str = String(input).trim();
+    const srcMatch = str.match(/src=["']([^"']+)["']/i);
+    if (srcMatch) str = srcMatch[1];
+
+    const idMatch = str.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{8,15})/);
+    const id = idMatch ? idMatch[1] : (/^[a-zA-Z0-9_-]{8,15}$/.test(str) && !str.includes('/') ? str : '');
+    if (!id) return null;
+
+    let embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(id);
+    if (str.includes('youtube.com/embed/')) {
+      embedUrl = str.split('#')[0];
+    }
+    return {
+      id,
+      embedUrl,
+      watchUrl: 'https://youtu.be/' + encodeURIComponent(id)
+    };
+  }
+
+  function resolveVideoId(key, entryOrEx) {
+    if (entryOrEx && entryOrEx.videoId) return entryOrEx.videoId;
+    if (entryOrEx && entryOrEx.target && entryOrEx.target.videoId) return entryOrEx.target.videoId;
+    for (const plan of state.plans.values()) {
+      const found = (plan.exercises || []).find(x => x.key === key);
+      if (found && found.videoId) return found.videoId;
+    }
+    return DEFAULT_EX_MAP[key] ? DEFAULT_EX_MAP[key].videoId : '';
+  }
+
+  /* ---------- Pop-up / Modal de Vídeo ---------- */
+  const $vidModal = document.getElementById('vidModal');
+  const $vidModalTitle = document.getElementById('vidModalTitle');
+  const $vidFrameWrap = document.getElementById('vidFrameWrap');
+  const $vidExtLink = document.getElementById('vidExtLink');
+
+  function openVideoModal(title, videoInput) {
+    const yt = parseYouTubeData(videoInput);
+    if (!yt) return;
+    $vidModalTitle.textContent = title;
+    $vidExtLink.href = yt.watchUrl;
+
+    const iframe = document.createElement('iframe');
+    iframe.width = '560';
+    iframe.height = '315';
+    iframe.src = yt.embedUrl;
+    iframe.title = 'YouTube video player';
+    iframe.setAttribute('frameborder', '0');
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allowFullscreen = true;
+
+    $vidFrameWrap.replaceChildren(iframe);
+    $vidModal.hidden = false;
+  }
+
+  function closeVideoModal() {
+    $vidModal.hidden = true;
+    $vidFrameWrap.replaceChildren();
+  }
+
+  document.getElementById('vidModalClose').addEventListener('click', closeVideoModal);
+  $vidModal.addEventListener('click', ev => {
+    if (ev.target === $vidModal) closeVideoModal();
+  });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !$vidModal.hidden) closeVideoModal();
+  });
+
+  /* ---------- Utilidades ---------- */
+  const nf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false });
+  const fmtN = n => nf.format(n);
+  const pad = n => String(n).padStart(2, '0');
+  const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function toDate(s) {
+    const p = s.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function fmtShort(s) {
+    const d = toDate(s);
+    return d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+  function fmtLong(s) {
+    return toDate(s).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function fmtDay(s) {
+    const d = toDate(s);
+    return d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  }
+  function parseNum(v) {
+    if (v == null) return null;
+    const t = String(v).trim().replace(',', '.');
+    if (t === '') return null;
+    const n = Number(t);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  function slug(t) {
+    return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  const sid = (u, d, w) => u + '_' + d + '_' + w;
+
+  function h(tag, props) {
+    const el = document.createElement(tag);
+    if (props) for (const k of Object.keys(props)) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else el.setAttribute(k, v);
+    }
+    for (let i = 2; i < arguments.length; i++) {
+      const kids = [].concat(arguments[i]);
+      for (const kid of kids) {
+        if (kid == null || kid === false) continue;
+        el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+      }
+    }
+    return el;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, text) {
+    const el = document.createElementNS(NS, tag);
+    for (const k of Object.keys(attrs || {})) el.setAttribute(k, attrs[k]);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  /* ---------- Estado ---------- */
+  const state = {
+    user: 'andre',
+    view: 'train',
+    db: null,
+    userAuth: null,
+    dbChecked: false,
+    fresh: false,
+    stale: false,
+    readOnly: false,
+    sessions: new Map(),
+    plans: new Map(),
+    draft: null,
+    lastMap: new Map(),
+    openHist: new Set(),
+    confirmDel: null,
+    progKey: null,
+    progMetric: 'top',
+    editing: null
+  };
+  const $view = document.getElementById('view');
+  const $banner = document.getElementById('banner');
+  const $nav = document.getElementById('nav');
+
+  function getPlan(wid) {
+    const p = state.plans.get(wid);
+    if (p && Array.isArray(p.exercises) && p.exercises.length) {
+      return p.exercises.map(ex => ({
+        ...ex,
+        videoId: ex.videoId != null && ex.videoId !== '' ? ex.videoId : (DEFAULT_EX_MAP[ex.key]?.videoId || '')
+      }));
+    }
+    return WMAP[wid].exercises;
+  }
+
+  /* ---------- Entradas e consultas ---------- */
+  function newEntry(ex) {
+    const vid = resolveVideoId(ex.key, ex);
+    if (ex.type === 'cardio') {
+      return { name: ex.name, pt: ptOf(ex.key, ex), videoId: vid, type: 'cardio', target: { minutes: ex.minutes, note: ex.note || '' }, minutes: null, done: false };
+    }
+    if (ex.type === 'timed') {
+      return { name: ex.name, pt: ptOf(ex.key, ex), videoId: vid, type: 'timed', target: { sets: ex.sets, secs: ex.secs, rest: ex.rest, note: ex.note || '' }, sets: Array.from({ length: ex.sets }, () => ({ secs: null, done: false })) };
+    }
+    return {
+      name: ex.name,
+      pt: ptOf(ex.key, ex),
+      videoId: vid,
+      type: 'strength',
+      target: {
+        sets: ex.sets,
+        reps: ex.reps,
+        repsRange: ex.repsRange || String(ex.reps),
+        rest: ex.rest,
+        note: ex.note || '',
+        videoId: vid
+      },
+      sets: Array.from({ length: ex.sets }, () => ({ reps: null, kg: null, done: false }))
+    };
+  }
+  function hasEntryData(e) {
+    if (!e) return false;
+    if (e.type === 'cardio') return e.minutes != null;
+    return (e.sets || []).some(s => s.reps != null || s.kg != null || s.secs != null);
+  }
+  function entryDone(e) {
+    if (e.type === 'cardio') return !!e.done;
+    return e.sets.length > 0 && e.sets.every(s => s.done);
+  }
+  function anyData(data) {
+    return Object.values(data.entries || {}).some(hasEntryData);
+  }
+  function mySessions(u) {
+    return [...state.sessions.values()].filter(s => s.user === u)
+      .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+  }
+  function lastFor(u, key, excludeId) {
+    for (const s of mySessions(u)) {
+      if (s.id === excludeId) continue;
+      const e = s.entries && s.entries[key];
+      if (hasEntryData(e)) return { date: s.date, entry: e };
+    }
+    return null;
+  }
+  function volume(s) {
+    let v = 0;
+    for (const e of Object.values(s.entries || {})) {
+      if (e.type === 'strength') {
+        for (const x of e.sets) {
+          if (x.reps != null && x.kg != null) v += x.reps * x.kg;
+        }
+      }
+    }
+    return v;
+  }
+  function chipsFor(e) {
+    if (e.type === 'cardio') return e.minutes != null ? [fmtN(e.minutes) + ' min'] : [];
+    return e.sets.filter(x => x.reps != null || x.kg != null || x.secs != null).map(x => {
+      if (e.type === 'timed') return fmtN(x.secs) + ' s';
+      if (x.kg != null) return (x.reps != null ? x.reps : '–') + ' × ' + fmtN(x.kg) + ' kg';
+      return x.reps + ' reps';
+    });
+  }
+
+  /* ---------- Salvamento em Nuvem (Firestore) ---------- */
+  function makeSaver() {
+    let timer = null, busy = false, again = false, job = null;
+    async function run() {
+      if (busy) { again = true; return; }
+      const j = job; if (!j) return;
+      busy = true;
+      try { await j(); } catch (e) { onWriteError(e); }
+      busy = false;
+      if (again) { again = false; run(); }
+    }
+    return {
+      queue(fn, ms) { job = fn; clearTimeout(timer); timer = setTimeout(run, ms == null ? 500 : ms); },
+      flush() { clearTimeout(timer); return run(); }
+    };
+  }
+  const sessSaver = makeSaver();
+  const planSaver = makeSaver();
+
+  function setSync(kind) {
+    const el = document.getElementById('sync');
+    if (!el) return;
+    el.textContent = kind === 'saving' ? 'Salvando…' : kind === 'ok' ? 'Salvo' : kind === 'error' ? 'Não salvo' : '';
+  }
+  function onWriteError(e) {
+    console.error('Erro ao salvar dados:', e);
+    setSync('error');
+    toast('Não consegui salvar agora. Confira a conexão.');
+  }
+  function queueSessionSave(immediate) {
+    const d = state.draft; if (!d) return;
+    if (!state.db || !state.userAuth) { setSync('error'); return; }
+    setSync('saving');
+    sessSaver.queue(async () => {
+      if (!d.persisted && !anyData(d.data)) { setSync(''); return; }
+      d.data.updatedAt = new Date().toISOString();
+      const docRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'sessions', d.id);
+      await setDoc(docRef, clone(d.data));
+      d.persisted = true;
+      setSync('ok');
+    }, immediate ? 0 : 500);
+  }
+  function touch() { queueSessionSave(false); }
+
+  /* ---------- Banner e aviso ---------- */
+  function updateBanner() {
+    let msg = '', kind = '';
+    if (!state.dbChecked) msg = 'Conectando ao diário compartilhado de André e Lucas…';
+    else if (!state.db) { msg = 'Banco compartilhado indisponível no momento.'; kind = 'error'; }
+    else if (state.stale && !state.fresh) { msg = 'Sem resposta da nuvem. Os dados podem estar desatualizados.'; kind = 'error'; }
+    $banner.hidden = !msg;
+    $banner.textContent = msg;
+    if (kind) $banner.dataset.kind = kind; else delete $banner.dataset.kind;
+  }
+  let toastTimer = null;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+
+  /* ---------- Cronômetro de Descanso ---------- */
+  const rest = { end: 0, total: 0, timer: null, fired: false };
+  let actx = null;
+  function beep() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.3);
+    } catch (e) { /* sem áudio */ }
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { /* sem vibração */ }
+  }
+  function startRest(sec, label) {
+    if (!sec) return;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { /* sem áudio */ }
+    rest.total = sec; rest.end = Date.now() + sec * 1000; rest.fired = false;
+    document.getElementById('restLabel').textContent = 'Descanso · ' + label;
+    document.getElementById('rest').hidden = false;
+    document.getElementById('rest').classList.remove('over');
+    tick();
+    if (!rest.timer) rest.timer = setInterval(tick, 250);
+  }
+  function tick() {
+    const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+    document.getElementById('restTime').textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+    document.getElementById('restBar').style.width = Math.min(100, 100 * (1 - left / Math.max(rest.total, 1))) + '%';
+    if (left === 0 && !rest.fired) {
+      rest.fired = true;
+      document.getElementById('rest').classList.add('over');
+      document.getElementById('restLabel').textContent = 'Descanso acabou, próxima série';
+      beep();
+    }
+  }
+  function stopRest() {
+    clearInterval(rest.timer); rest.timer = null;
+    document.getElementById('rest').hidden = true;
+  }
+  document.getElementById('restSkip').addEventListener('click', stopRest);
+  document.getElementById('restPlus').addEventListener('click', () => {
+    rest.end = Math.max(rest.end, Date.now()) + 15000; rest.total += 15; rest.fired = false;
+    document.getElementById('rest').classList.remove('over');
+    if (!rest.timer) rest.timer = setInterval(tick, 250);
+    tick();
+  });
+
+  /* ---------- Manter tela ligada ---------- */
+  let wake = null;
+  async function requestWake() {
+    try {
+      if ('wakeLock' in navigator && !wake) {
+        wake = await navigator.wakeLock.request('screen');
+        wake.addEventListener('release', () => { wake = null; });
+      }
+    } catch (e) { /* recusado */ }
+  }
+  function releaseWake() { try { wake && wake.release(); } catch (e) { /* nada */ } wake = null; }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { sessSaver.flush(); planSaver.flush(); }
+    else if (state.view === 'session') requestWake();
+  });
+  window.addEventListener('pagehide', () => { sessSaver.flush(); planSaver.flush(); });
+
+  /* ---------- Navegação ---------- */
+  function setUser(u) {
+    if (u === state.user) return;
+    if (state.view === 'session') leaveSession(true);
+    if (state.view === 'edit') leaveEditor();
+    state.user = u;
+    state.progKey = null; state.confirmDel = null;
+    if (state.view === 'session' || state.view === 'edit') state.view = 'train';
+    render();
+  }
+  function setView(v) {
+    if (state.view === 'session') leaveSession(true);
+    if (state.view === 'edit') leaveEditor();
+    state.view = v; render(); window.scrollTo(0, 0);
+  }
+  document.getElementById('who').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-user]'); if (b) setUser(b.dataset.user);
+  });
+  $nav.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-view]'); if (b) setView(b.dataset.view);
+  });
+
+  function render() {
+    document.documentElement.dataset.user = state.user;
+    document.querySelectorAll('#who button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.user === state.user)));
+    const inSub = state.view === 'session' || state.view === 'edit';
+    $nav.hidden = inSub;
+    $nav.querySelectorAll('button').forEach(b => {
+      if (b.dataset.view === state.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    if (state.view !== 'session') stopRest();
+    $view.replaceChildren(
+      state.view === 'train' ? viewTrain() :
+      state.view === 'history' ? viewHistory() :
+      state.view === 'progress' ? viewProgress() :
+      state.view === 'session' ? viewSession() : viewEditor()
+    );
+    updateBanner();
+  }
+
+  /* ---------- Tela Inicial: Treinar ---------- */
+  function viewTrain() {
+    const u = state.user, t = todayStr();
+    const dow = new Date().getDay(); // 2 = Terça, 4 = Quinta
+    const list = h('div', { class: 'wk-list' });
+
+    for (const w of WORKOUTS) {
+      const plan = getPlan(w.id);
+      const todays = state.sessions.get(sid(u, t, w.id));
+      const last = mySessions(u).find(s => s.workoutId === w.id && anyData(s));
+      const isToday = w.dayOfWeek === dow;
+
+      list.append(
+        h('div', { class: 'wk-card' + (isToday ? ' today-highlight' : '') },
+          h('button', { class: 'wk', onclick: () => openSession(w.id) },
+            h('span', { class: 'wk-top-row' },
+              h('span', { class: 'wk-name' }, w.name),
+              isToday ? h('span', { class: 'wk-badge-day' }, 'Treino de Hoje') : null
+            ),
+            h('span', { class: 'wk-sub' }, w.sub + ' · ' + plan.length + ' exercícios · ~' + w.minutes + ' min'),
+            h('span', { class: 'wk-meta' },
+              todays
+                ? h('span', { class: 'pill' + (todays.done ? ' good' : '') }, todays.done ? 'Feito hoje' : 'Em andamento')
+                : (last ? 'Último treino: ' + fmtShort(last.date) : 'Ainda não realizado')
+            )
+          ),
+          h('button', {
+            class: 'text-btn',
+            'aria-label': 'Editar exercícios de ' + w.name,
+            onclick: () => openEditor(w.id)
+          }, 'Editar')
+        )
+      );
+    }
+
+    let scheduleHint = 'Rotina semanal: Terça (Sessão A) e Quinta (Sessão B).';
+    if (dow === 2) scheduleHint = 'Hoje é Terça-feira — dia de Sessão A!';
+    else if (dow === 4) scheduleHint = 'Hoje é Quinta-feira — dia de Sessão B!';
+
+    return h('div', { class: 'stack' },
+      h('div', null,
+        h('p', { class: 'eyebrow' }, fmtLong(t)),
+        h('h1', null, 'Treino de hoje, ' + USERS[u]),
+        h('p', { class: 's-sub', style: 'margin-top:6px;' }, scheduleHint)
+      ),
+      list
+    );
+  }
+
+  /* ---------- Tela de Sessão Ativa ---------- */
+  function openSession(wid, existingId) {
+    if (state.db && !state.fresh && !state.stale) { toast('Carregando dados compartilhados…'); return; }
+    const u = state.user, w = WMAP[wid], plan = getPlan(wid);
+    const id = existingId || sid(u, todayStr(), wid);
+    const ex = state.sessions.get(id);
+    let data;
+    if (ex) {
+      data = clone(ex); delete data.id;
+      if (!data.done) {
+        for (const p of plan) {
+          if (!data.entries[p.key]) {
+            data.entries[p.key] = newEntry(p);
+            data.order.push(p.key);
+          }
+        }
+      }
+    } else {
+      data = {
+        user: u,
+        workoutId: wid,
+        workoutName: w.name,
+        date: todayStr(),
+        createdAt: new Date().toISOString(),
+        done: false,
+        order: plan.map(p => p.key),
+        entries: Object.fromEntries(plan.map(p => [p.key, newEntry(p)]))
+      };
+    }
+    state.draft = { id, data, persisted: !!ex };
+    state.lastMap = new Map();
+    for (const key of data.order) {
+      const l = lastFor(u, key, id);
+      if (l) state.lastMap.set(key, l);
+    }
+    state.view = 'session';
+    render();
+    requestWake();
+    window.scrollTo(0, 0);
+  }
+
+  function leaveSession(silent) {
+    sessSaver.flush();
+    releaseWake();
+    stopRest();
+    state.draft = null;
+    if (!silent) { state.view = 'train'; render(); window.scrollTo(0, 0); }
+  }
+
+  function suggest(key, e, i) {
+    const l = state.lastMap.get(key), tg = e.target || {};
+    if (l && l.entry.sets && l.entry.sets.length) {
+      const x = l.entry.sets[Math.min(i, l.entry.sets.length - 1)];
+      return {
+        reps: x.reps != null ? x.reps : tg.reps,
+        kg: x.kg != null ? x.kg : null,
+        secs: x.secs != null ? x.secs : tg.secs
+      };
+    }
+    return { reps: tg.reps, kg: null, secs: tg.secs };
+  }
+
+  function checkBtn(on, label, fn) {
+    const b = h('button', { type: 'button', class: 'check', 'aria-pressed': String(!!on), 'aria-label': label, onclick: fn });
+    const svg = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    svg.append(sv('path', { d: 'M5 12.5l4.5 4.5L19 7.5' }));
+    b.append(svg);
+    return b;
+  }
+
+  function numInput(e, s, field, ph, mode, label) {
+    const inp = h('input', {
+      type: 'text',
+      inputmode: mode,
+      autocomplete: 'off',
+      enterkeyhint: 'next',
+      placeholder: ph,
+      'aria-label': label,
+      value: s[field] == null ? '' : fmtN(s[field])
+    });
+    inp.addEventListener('input', () => {
+      s[field] = parseNum(inp.value);
+      inp.classList.toggle('bad', inp.value.trim() !== '' && s[field] == null);
+      touch();
+    });
+    return inp;
+  }
+
+  function setRow(key, i) {
+    const e = state.draft.data.entries[key], s = e.sets[i], sg = suggest(key, e, i);
+    const timed = e.type === 'timed';
+    const row = h('div', { class: 'set' + (timed ? ' one' : '') + (s.done ? ' done' : ''), id: 'set-' + key + '-' + i });
+    const lab = e.name + ', série ' + (i + 1);
+    if (timed) {
+      row.append(numInput(e, s, 'secs', String(sg.secs != null ? sg.secs : 'seg'), 'numeric', lab + ', segundos'));
+    } else {
+      row.append(
+        h('span', { class: 'set-n' }, String(i + 1)),
+        numInput(e, s, 'reps', String(sg.reps != null ? sg.reps : 'reps'), 'numeric', lab + ', repetições'),
+        numInput(e, s, 'kg', sg.kg != null ? fmtN(sg.kg) : 'kg', 'decimal', lab + ', quilos')
+      );
+    }
+    row.append(checkBtn(s.done, (s.done ? 'Desmarcar ' : 'Concluir ') + lab, () => toggleSet(key, i)));
+    return row;
+  }
+
+  function toggleSet(key, i) {
+    const e = state.draft.data.entries[key], s = e.sets[i];
+    if (!s.done) {
+      const sg = suggest(key, e, i);
+      if (e.type === 'timed') {
+        if (s.secs == null) s.secs = sg.secs;
+      } else {
+        if (s.reps == null) s.reps = sg.reps;
+        if (s.kg == null && sg.kg != null) s.kg = sg.kg;
+      }
+      s.done = true;
+      startRest(e.target.rest, e.name);
+    } else {
+      s.done = false;
+    }
+    touch();
+    document.getElementById('set-' + key + '-' + i).replaceWith(setRow(key, i));
+    refreshCard(key);
+    updateProgress();
+  }
+
+  function refreshCard(key) {
+    const c = document.getElementById('ex-' + key); if (!c) return;
+    c.classList.toggle('complete', entryDone(state.draft.data.entries[key]));
+  }
+
+  function updateProgress() {
+    const d = state.draft.data, total = d.order.length;
+    const done = d.order.filter(k => entryDone(d.entries[k])).length;
+    const bar = document.getElementById('progBar'), lab = document.getElementById('progLabel');
+    if (bar) bar.style.width = (total ? 100 * done / total : 0) + '%';
+    if (lab) lab.textContent = done + ' de ' + total + ' exercícios concluídos';
+  }
+
+  function targetText(e) {
+    const t = e.target || {};
+    if (e.type === 'cardio') return t.minutes + ' min' + (t.note ? ' · ' + t.note : '');
+    if (e.type === 'timed') return t.sets + ' × ' + t.secs + ' s · descanso ' + t.rest + ' s';
+    const rangeLabel = t.repsRange || String(t.reps);
+    return t.sets + ' séries × ' + rangeLabel + ' reps · descanso ' + t.rest + ' s';
+  }
+
+  function exCard(key) {
+    const e = state.draft.data.entries[key];
+    const t = e.target || {};
+    const vidId = resolveVideoId(key, e);
+    const playSvg = sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    playSvg.append(sv('path', { d: 'M8 5.5v13l11-6.5z' }));
+
+    const vidBtn = vidId
+      ? h('button', {
+          type: 'button',
+          class: 'vid-btn',
+          'aria-label': 'Ver vídeo de exemplo: ' + e.name,
+          onclick: () => openVideoModal(e.name, vidId)
+        }, playSvg, 'Vídeo')
+      : null;
+
+    const card = h('section', { class: 'ex' + (entryDone(e) ? ' complete' : ''), id: 'ex-' + key },
+      h('div', { class: 'ex-head' },
+        h('div', null,
+          h('h2', { class: 'ex-name' },
+            e.name,
+            ptOf(key, e) ? h('span', { class: 'ex-pt' }, ptOf(key, e)) : null
+          ),
+          h('p', { class: 'ex-target' }, targetText(e))
+        ),
+        vidBtn
+      ),
+      t.note ? h('div', { class: 'ex-note' }, 'Obs.: ' + t.note) : null
+    );
+
+    const l = state.lastMap.get(key);
+    if (l) {
+      card.append(h('div', { class: 'last' },
+        h('b', null, 'Última vez · ' + fmtShort(l.date)),
+        chipsFor(l.entry).map(c => h('span', { class: 'chip' }, c))
+      ));
+    } else {
+      card.append(h('div', { class: 'last' }, 'Primeira vez neste exercício. Preencha para ter referência na próxima semana.'));
+    }
+
+    if (e.type === 'cardio') {
+      const row = h('div', { class: 'set one' + (e.done ? ' done' : ''), id: 'set-' + key + '-0' });
+      const inp = h('input', {
+        type: 'text', inputmode: 'decimal', autocomplete: 'off',
+        placeholder: String(e.target.minutes) + ' min',
+        'aria-label': e.name + ', minutos',
+        value: e.minutes == null ? '' : fmtN(e.minutes)
+      });
+      inp.addEventListener('input', () => {
+        e.minutes = parseNum(inp.value);
+        inp.classList.toggle('bad', inp.value.trim() !== '' && e.minutes == null);
+        touch();
+      });
+      row.append(inp, checkBtn(e.done, (e.done ? 'Desmarcar ' : 'Concluir ') + e.name, () => {
+        if (!e.done) { if (e.minutes == null) e.minutes = e.target.minutes; e.done = true; } else e.done = false;
+        touch(); replaceCard(key); updateProgress();
+      }));
+      card.append(row);
+      return card;
+    }
+
+    const timed = e.type === 'timed';
+    const head = h('div', { class: 'set-head' + (timed ? ' one' : '') });
+    if (timed) head.append(h('span', null, 'Segundos'), h('span'));
+    else head.append(h('span'), h('span', null, 'Reps'), h('span', null, 'Kg'), h('span'));
+
+    const sets = h('div', { class: 'sets' }, head);
+    e.sets.forEach((_, i) => sets.append(setRow(key, i)));
+    card.append(sets, h('div', { class: 'ex-actions' },
+      h('button', {
+        type: 'button', class: 'mini',
+        onclick: () => {
+          e.sets.push(timed ? { secs: null, done: false } : { reps: null, kg: null, done: false });
+          touch(); replaceCard(key); updateProgress();
+        }
+      }, '+ Série'),
+      e.sets.length > 1 ? h('button', {
+        type: 'button', class: 'mini',
+        onclick: () => {
+          e.sets.pop();
+          touch(); replaceCard(key); updateProgress();
+        }
+      }, '− Série') : null
+    ));
+    return card;
+  }
+
+  function replaceCard(key) {
+    const c = document.getElementById('ex-' + key);
+    if (c) c.replaceWith(exCard(key));
+  }
+
+  function viewSession() {
+    const d = state.draft.data;
+    const root = h('div', { class: 'stack' },
+      h('div', { class: 's-head' },
+        h('button', { class: 'back', 'aria-label': 'Voltar', onclick: () => leaveSession(false) }, '←'),
+        h('div', null,
+          h('h1', { class: 's-title' }, d.workoutName),
+          h('p', { class: 's-sub' }, fmtLong(d.date) + (d.done ? ' · concluído' : ''))
+        ),
+        h('div', { class: 'sync', id: 'sync', 'aria-live': 'polite' })
+      ),
+      h('div', null,
+        h('div', { class: 'prog' }, h('i', { id: 'progBar' })),
+        h('p', { class: 'prog-label', id: 'progLabel' })
+      )
+    );
+    d.order.forEach(k => root.append(exCard(k)));
+    root.append(h('button', { class: 'primary', onclick: finishSession }, d.done ? 'Salvar e voltar' : 'Concluir treino'));
+    setTimeout(updateProgress, 0);
+    return root;
+  }
+
+  function finishSession() {
+    const d = state.draft; if (!d) return;
+    d.data.done = true;
+    queueSessionSave(true);
+    const had = anyData(d.data);
+    leaveSession(false);
+    toast(had ? 'Treino salvo na nuvem. Bom descanso!' : 'Nada registrado, treino não salvo.');
+  }
+
+  /* ---------- Histórico ---------- */
+  function viewHistory() {
+    const u = state.user;
+    const list = mySessions(u).filter(s => anyData(s));
+    const root = h('div', { class: 'stack' },
+      h('div', null, h('p', { class: 'eyebrow' }, 'Histórico'), h('h1', null, USERS[u]))
+    );
+    if (!list.length) {
+      root.append(h('div', { class: 'empty' }, 'Nenhum treino salvo para ' + USERS[u] + ' ainda. Escolha a Sessão A ou B na aba Treinar e registre as séries.'));
+      return root;
+    }
+    let curDate = null, group = null;
+    for (const s of list) {
+      if (s.date !== curDate) {
+        curDate = s.date;
+        group = h('section', null,
+          h('h2', { class: 'day' }, fmtDay(s.date) + (s.date.slice(0, 4) !== todayStr().slice(0, 4) ? ' ' + s.date.slice(0, 4) : ''))
+        );
+        root.append(group);
+      }
+      const open = state.openHist.has(s.id);
+      const nEx = Object.values(s.entries).filter(hasEntryData).length;
+      const vol = volume(s);
+      const card = h('div', { class: 'h-card' },
+        h('button', {
+          class: 'h-top',
+          'aria-expanded': String(open),
+          onclick: () => { open ? state.openHist.delete(s.id) : state.openHist.add(s.id); render(); }
+        },
+          h('span', null,
+            h('span', { class: 'h-name' }, s.workoutName),
+            h('br'),
+            h('span', { class: 'h-sum' }, nEx + ' exercícios' + (vol ? ' · ' + Math.round(vol).toLocaleString('pt-BR') + ' kg levantados' : ''))
+          ),
+          h('span', { 'aria-hidden': 'true' }, open ? '–' : '+')
+        )
+      );
+      if (open) {
+        const body = h('div', { class: 'h-body' });
+        for (const k of s.order || Object.keys(s.entries)) {
+          const e = s.entries[k]; if (!hasEntryData(e)) continue;
+          body.append(h('div', null,
+            h('div', { class: 'h-ex-name' }, dispName(k, e)),
+            h('div', { class: 'h-chips' }, chipsFor(e).map(c => h('span', { class: 'chip' }, c)))
+          ));
+        }
+        const act = h('div', { class: 'h-actions' });
+        if (state.confirmDel === s.id) {
+          act.append(
+            h('span', { class: 'h-sum' }, 'Excluir este treino para sempre?'),
+            h('button', { class: 'mini', onclick: () => { state.confirmDel = null; render(); } }, 'Cancelar'),
+            h('button', { class: 'mini', onclick: () => deleteSession(s.id) }, 'Excluir')
+          );
+        } else {
+          act.append(
+            h('button', { class: 'mini', onclick: () => openSession(s.workoutId, s.id) }, 'Abrir e corrigir'),
+            h('button', { class: 'mini', onclick: () => { state.confirmDel = s.id; render(); } }, 'Excluir')
+          );
+        }
+        body.append(act);
+        card.append(body);
+      }
+      group.append(card);
+    }
+    return root;
+  }
+
+  async function deleteSession(id) {
+    state.confirmDel = null;
+    state.openHist.delete(id);
+    try {
+      const docRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'sessions', id);
+      await deleteDoc(docRef);
+      toast('Treino excluído.');
+    } catch (e) {
+      onWriteError(e);
+    }
+    render();
+  }
+
+  /* ---------- Evolução e Gráficos ---------- */
+  function exerciseIndex(u) {
+    const map = new Map();
+    for (const s of mySessions(u).slice().reverse()) {
+      for (const key of Object.keys(s.entries || {})) {
+        const e = s.entries[key]; if (!hasEntryData(e)) continue;
+        let m = map.get(key);
+        if (!m) { m = { key, name: e.name, type: e.type, points: [] }; map.set(key, m); }
+        m.name = dispName(key, e);
+        m.points.push({ date: s.date, entry: e });
+      }
+    }
+    return map;
+  }
+  function metricOf(entry, metric) {
+    if (entry.type === 'cardio') return { y: entry.minutes, unit: 'min' };
+    if (entry.type === 'timed') return { y: Math.max.apply(null, entry.sets.map(x => x.secs || 0)), unit: 's' };
+    const kgs = entry.sets.filter(x => x.kg != null).map(x => x.kg);
+    if (!kgs.length) return { y: Math.max.apply(null, entry.sets.map(x => x.reps || 0)), unit: 'reps' };
+    if (metric === 'vol') return { y: entry.sets.reduce((a, x) => a + ((x.reps || 0) * (x.kg || 0)), 0), unit: 'kg' };
+    return { y: Math.max.apply(null, kgs), unit: 'kg' };
+  }
+  function niceStep(raw) {
+    raw = raw || 1;
+    const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
+  function viewProgress() {
+    const u = state.user, idx = exerciseIndex(u);
+    const root = h('div', { class: 'stack' },
+      h('div', null, h('p', { class: 'eyebrow' }, 'Evolução'), h('h1', null, USERS[u]))
+    );
+    if (!idx.size) {
+      root.append(h('div', { class: 'empty' }, 'O gráfico aparece depois do primeiro treino registrado. Os valores de cada exercício ficam guardados aqui semana após semana.'));
+      return root;
+    }
+    const items = [...idx.values()].sort((a, b) => b.points[b.points.length - 1].date.localeCompare(a.points[a.points.length - 1].date) || a.name.localeCompare(b.name));
+    if (!state.progKey || !idx.has(state.progKey)) state.progKey = items[0].key;
+    const cur = idx.get(state.progKey);
+    const sel = h('select', { id: 'progSel' }, items.map(m => h('option', { value: m.key }, m.name)));
+    sel.value = cur.key;
+    sel.addEventListener('change', () => { state.progKey = sel.value; render(); });
+    root.append(h('div', { class: 'field' }, h('label', { for: 'progSel' }, 'Exercício'), sel));
+    if (cur.type === 'strength') {
+      root.append(h('div', { class: 'seg', role: 'group', 'aria-label': 'Métrica' },
+        h('button', { 'aria-pressed': String(state.progMetric === 'top'), onclick: () => { state.progMetric = 'top'; render(); } }, 'Maior carga'),
+        h('button', { 'aria-pressed': String(state.progMetric === 'vol'), onclick: () => { state.progMetric = 'vol'; render(); } }, 'Volume total')
+      ));
+    }
+    const pts = cur.points.map(p => {
+      const m = metricOf(p.entry, state.progMetric);
+      return { date: p.date, y: m.y, unit: m.unit, entry: p.entry };
+    });
+    const unit = pts[0].unit;
+    const first = pts[0], last = pts[pts.length - 1];
+    const diff = last.y - first.y;
+    const card = h('div', { class: 'chart-card' },
+      h('div', { class: 'delta' }, (diff > 0 ? '+' : '') + fmtN(diff) + ' ' + unit,
+        h('small', null, pts.length === 1 ? 'Só um treino até agora' : 'de ' + fmtN(first.y) + ' para ' + fmtN(last.y) + ' em ' + pts.length + ' treinos')
+      )
+    );
+    if (pts.length > 1) card.append(buildChart(pts, unit));
+    else card.append(h('p', { class: 'h-sum' }, 'Faça o exercício de novo na próxima semana para ver a linha de evolução.'));
+    root.append(card);
+
+    const rows = pts.slice().reverse();
+    root.append(h('div', { class: 'tbl-wrap' },
+      h('table', null,
+        h('thead', null, h('tr', null,
+          h('th', null, 'Data'),
+          h('th', null, 'Séries'),
+          h('th', null, unit === 'kg' && state.progMetric === 'vol' ? 'Volume' : unit === 'kg' ? 'Máx.' : unit)
+        )),
+        h('tbody', null, rows.map(r =>
+          h('tr', null,
+            h('td', null, fmtShort(r.date)),
+            h('td', null, chipsFor(r.entry).join(' · ')),
+            h('td', null, fmtN(r.y) + ' ' + r.unit)
+          )
+        ))
+      )
+    ));
+    return root;
+  }
+
+  function buildChart(pts, unit) {
+    const W = 340, H = 190, L = 38, R = 18, T = 22, B = 26, n = pts.length;
+    const ys = pts.map(p => p.y);
+    const mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
+    const span = (mx - mn) || Math.max(mx, 1);
+    let lo = Math.max(0, mn - span * 0.25), hi = mx + span * 0.25;
+    const step = niceStep((hi - lo) / 3);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi <= lo) hi = lo + step;
+    const X = i => n === 1 ? L + (W - L - R) / 2 : L + (W - L - R) * i / (n - 1);
+    const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const svg = sv('svg', {
+      class: 'ch', viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+      'aria-label': 'Evolução de ' + fmtN(pts[0].y) + ' ' + unit + ' para ' + fmtN(pts[n - 1].y) + ' ' + unit + ' em ' + n + ' treinos.'
+    });
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      const yy = Y(v);
+      svg.append(sv('line', { class: 'ch-grid', x1: L, x2: W - R, y1: yy, y2: yy }));
+      svg.append(sv('text', { class: 'ch-tick', x: L - 6, y: yy + 3, 'text-anchor': 'end' }, fmtN(Number(v.toFixed(3)))));
+    }
+    svg.append(sv('text', { class: 'ch-tick', x: L - 6, y: 10, 'text-anchor': 'end' }, unit));
+    const labelIdx = [0, n - 1]; if (n >= 5) labelIdx.splice(1, 0, Math.floor((n - 1) / 2));
+    labelIdx.forEach((i, k) => svg.append(sv('text', {
+      class: 'ch-tick', x: X(i), y: H - 8,
+      'text-anchor': k === 0 ? 'start' : k === labelIdx.length - 1 ? 'end' : 'middle'
+    }, fmtShort(pts[i].date))));
+    svg.append(sv('polyline', { class: 'ch-line', points: pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ') }));
+    pts.forEach((p, i) => { if (i < n - 1) svg.append(sv('circle', { class: 'ch-dot', cx: X(i), cy: Y(p.y), r: n > 14 ? 2.5 : 4 })); });
+    svg.append(sv('circle', { class: 'ch-last', cx: X(n - 1), cy: Y(pts[n - 1].y), r: 5 }));
+    svg.append(sv('text', { class: 'ch-val', x: X(n - 1), y: Y(pts[n - 1].y) - 10, 'text-anchor': 'end' }, fmtN(pts[n - 1].y) + ' ' + unit));
+    const cross = sv('line', { class: 'ch-cross', y1: T, y2: H - B, visibility: 'hidden' });
+    svg.append(cross);
+    const wrap = h('div', { class: 'chart' }, svg);
+    const tip = h('div', { class: 'tip', hidden: true });
+    wrap.append(tip);
+    function show(ev) {
+      const r = svg.getBoundingClientRect(); if (!r.width) return;
+      const px = (ev.clientX - r.left) * W / r.width;
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < n; i++) { const dd = Math.abs(X(i) - px); if (dd < bd) { bd = dd; best = i; } }
+      cross.setAttribute('x1', X(best)); cross.setAttribute('x2', X(best)); cross.setAttribute('visibility', 'visible');
+      tip.hidden = false; tip.replaceChildren(h('b', null, fmtN(pts[best].y) + ' ' + unit), fmtDay(pts[best].date));
+      const left = Math.min(Math.max(X(best) * r.width / W, 50), r.width - 50);
+      tip.style.left = left + 'px'; tip.style.top = (Y(pts[best].y) * r.height / H - 10) + 'px';
+    }
+    function hide() { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; }
+    svg.addEventListener('pointermove', show);
+    svg.addEventListener('pointerdown', show);
+    svg.addEventListener('pointerleave', hide);
+    return wrap;
+  }
+
+  /* ---------- Editor de Exercícios ---------- */
+  function openEditor(wid) {
+    state.editing = { id: wid, exercises: clone(getPlan(wid)) };
+    state.view = 'edit';
+    render();
+    window.scrollTo(0, 0);
+  }
+  function leaveEditor() {
+    planSaver.flush();
+    state.editing = null;
+  }
+  function savePlan() {
+    const ed = state.editing; if (!ed || !state.db || !state.userAuth) return;
+    const id = ed.id, exs = clone(ed.exercises);
+    planSaver.queue(async () => {
+      const docRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'plans', id);
+      await setDoc(docRef, { exercises: exs, updatedAt: new Date().toISOString() });
+    }, 600);
+  }
+  function edField(label, value, onInput, mode, id) {
+    const inp = h('input', { class: 'txt', type: 'text', inputmode: mode || 'numeric', id, value: String(value) });
+    inp.addEventListener('input', () => onInput(inp.value));
+    return h('div', { class: 'field' }, h('label', { for: id }, label), inp);
+  }
+  function viewEditor() {
+    const ed = state.editing, w = WMAP[ed.id];
+    const root = h('div', { class: 'stack' },
+      h('div', { class: 's-head' },
+        h('button', { class: 'back', 'aria-label': 'Voltar', onclick: () => { leaveEditor(); state.view = 'train'; render(); } }, '←'),
+        h('div', null,
+          h('h1', { class: 's-title' }, w.name),
+          h('p', { class: 's-sub' }, 'Editar exercícios · vale para André e Lucas')
+        ),
+        h('div')
+      )
+    );
+    const num = (ex, f, v) => {
+      const n = parseNum(v);
+      if (n != null) {
+        ex[f] = Math.round(n);
+        if (f === 'reps') ex.repsRange = String(ex.reps);
+        savePlan();
+      }
+    };
+    ed.exercises.forEach((ex, i) => {
+      const p = 'ed-' + i + '-';
+      const nameInp = h('input', { class: 'txt', type: 'text', id: p + 'name', value: ex.name, 'aria-label': 'Nome do exercício' });
+      nameInp.addEventListener('input', () => { ex.name = nameInp.value; savePlan(); });
+      const ptInp = h('input', { class: 'txt', type: 'text', id: p + 'pt', value: ptOf(ex.key, ex), placeholder: 'Nome alternativo / observação (opcional)', 'aria-label': 'Subtítulo' });
+      ptInp.addEventListener('input', () => { ex.pt = ptInp.value; savePlan(); });
+      const vidInp = h('input', {
+        class: 'txt', type: 'text', id: p + 'vid',
+        value: ex.videoId || '',
+        placeholder: 'Link do YouTube ou código <iframe> (opcional)',
+        'aria-label': 'Link do vídeo no YouTube'
+      });
+      vidInp.addEventListener('input', () => {
+        const parsed = parseYouTubeData(vidInp.value);
+        ex.videoId = parsed ? (vidInp.value.includes('youtube.com/embed/') ? parsed.embedUrl : parsed.id) : vidInp.value.trim();
+        savePlan();
+      });
+      const row = h('div', { class: 'ed-row' });
+      if (ex.type === 'cardio') {
+        row.append(edField('Minutos', ex.minutes, v => num(ex, 'minutes', v), 'numeric', p + 'min'));
+      } else {
+        row.append(edField('Séries', ex.sets, v => num(ex, 'sets', v), 'numeric', p + 'sets'));
+        row.append(ex.type === 'timed'
+          ? edField('Segundos', ex.secs, v => num(ex, 'secs', v), 'numeric', p + 'secs')
+          : edField('Reps alvo', ex.reps, v => num(ex, 'reps', v), 'numeric', p + 'reps'));
+        row.append(edField('Descanso (s)', ex.rest, v => num(ex, 'rest', v), 'numeric', p + 'rest'));
+      }
+      const mv = (d) => {
+        const j = i + d;
+        if (j < 0 || j >= ed.exercises.length) return;
+        [ed.exercises[i], ed.exercises[j]] = [ed.exercises[j], ed.exercises[i]];
+        savePlan(); render();
+      };
+      root.append(h('div', { class: 'ed' },
+        h('div', { class: 'eyebrow' }, 'Exercício ' + (i + 1)),
+        nameInp, ptInp, vidInp, row,
+        h('div', { class: 'ed-btns' },
+          h('button', { class: 'mini', 'aria-label': 'Subir ' + ex.name, onclick: () => mv(-1) }, '↑'),
+          h('button', { class: 'mini', 'aria-label': 'Descer ' + ex.name, onclick: () => mv(1) }, '↓'),
+          h('button', { class: 'mini', onclick: () => { ed.exercises.splice(i, 1); savePlan(); render(); } }, 'Remover')
+        )
+      ));
+    });
+
+    const nm = h('input', { class: 'txt', type: 'text', id: 'newName', placeholder: 'Nome do novo exercício', autocomplete: 'off' });
+    const nmPt = h('input', { class: 'txt', type: 'text', id: 'newNamePt', placeholder: 'Observação ou variação (opcional)', autocomplete: 'off' });
+    const nmVid = h('input', { class: 'txt', type: 'text', id: 'newNameVid', placeholder: 'Link do YouTube ou código <iframe> (opcional)', autocomplete: 'off' });
+    root.append(h('div', { class: 'ed' },
+      h('div', { class: 'eyebrow' }, 'Adicionar exercício'),
+      nm, nmPt, nmVid,
+      h('button', {
+        class: 'secondary',
+        onclick: () => {
+          const name = nm.value.trim(); if (!name) { nm.focus(); return; }
+          let key = slug(name) || 'ex-' + Date.now(), k = key, c = 2;
+          while (ed.exercises.some(x => x.key === k)) k = key + '-' + c++;
+          const parsed = parseYouTubeData(nmVid.value);
+          const vidVal = parsed ? (nmVid.value.includes('youtube.com/embed/') ? parsed.embedUrl : parsed.id) : '';
+          ed.exercises.push(S(k, name, nmPt.value.trim(), 3, 12, '8–12', 60, vidVal));
+          savePlan(); render();
+        }
+      }, 'Adicionar')
+    ));
+
+    root.append(h('button', {
+      class: 'secondary',
+      onclick: async () => {
+        ed.exercises = clone(w.exercises);
+        planSaver.flush();
+        try {
+          if (state.db && state.userAuth) {
+            const docRef = doc(state.db, 'artifacts', appId, 'public', 'data', 'plans', ed.id);
+            await deleteDoc(docRef);
+          }
+          toast('Treino restaurado ao padrão.');
+        } catch (e) {
+          onWriteError(e);
+        }
+        render();
+      }
+    }, 'Restaurar o padrão deste treino'));
+    return root;
+  }
+
+  /* ---------- Conexão em Tempo Real com Firestore ---------- */
+  function onData() {
+    updateBanner();
+    if (state.view === 'train' || state.view === 'history') render();
+    else if (state.view === 'progress' && !(document.activeElement && document.activeElement.tagName === 'SELECT')) render();
+  }
+
+  async function connect() {
+    render();
+    if (!firebaseConfig) {
+      state.dbChecked = true;
+      updateBanner();
+      return;
+    }
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      // Login anônimo: os dois celulares entram sem senha e veem os mesmos dados.
+      const cred = await signInAnonymously(auth);
+      state.userAuth = cred.user;
+
+      state.db = db;
+      state.dbChecked = true;
+
+      const slow = setTimeout(() => { state.stale = true; updateBanner(); }, 10000);
+
+      // Coleção pública compartilhada entre André e Lucas
+      const sessionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'sessions');
+      onSnapshot(sessionsCol, snap => {
+        const m = new Map();
+        snap.forEach(d => {
+          m.set(d.id, Object.assign({ id: d.id }, d.data()));
+        });
+        state.sessions = m;
+        state.fresh = true;
+        clearTimeout(slow);
+        onData();
+      }, e => {
+        console.error('Erro ao ler sessões:', e);
+        state.stale = true;
+        updateBanner();
+      });
+
+      const plansCol = collection(db, 'artifacts', appId, 'public', 'data', 'plans');
+      onSnapshot(plansCol, snap => {
+        const m = new Map();
+        snap.forEach(d => {
+          m.set(d.id, d.data());
+        });
+        state.plans = m;
+        if (state.view === 'train') render();
+      }, err => {
+        console.error('Erro ao ler planos:', err);
+      });
+
+      updateBanner();
+    } catch (err) {
+      console.error('Erro na inicialização do banco compartilhado:', err);
+      state.dbChecked = true;
+      state.db = null;
+      updateBanner();
+    }
+  }
+
+  connect();
+</script>
+</body>
+</html>
